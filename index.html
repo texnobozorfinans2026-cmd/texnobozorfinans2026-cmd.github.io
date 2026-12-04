@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ilon va narvon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a family board game, bright and friendly
+   IDEA the printed purple-and-white folding board from the photo, with pawns and a die
+   PICTURE the 10x10 board itself, snakes and ladders drawn on it, pawns hopping cell by cell
+   COLOUR deep plum housing, board purple #6a2bb8 and white, sunflower accent #ffd23f, pawn red/yellow/blue/green
+   TYPE Baloo 2 for everything
+   LAYOUT laptop: board left, panel right (room, die, players, log); phone: title, board, die+button, room */
+:root{color-scheme:dark;--bg:#1f0d38;--panel:#2f1654;--line:#4a2a7a;--ink:#fbf7ff;--mut:#cbb8ea;--acc:#ffd23f;--pur:#6a2bb8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(circle at 30% 0%,#3a1768 0,var(--bg) 60%) fixed;color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip;min-height:100%}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px max(3vw,16px) 6px;max-width:1240px;margin:0 auto}
+h1{margin:0;font-size:clamp(30px,4vw,42px);line-height:1.05;letter-spacing:-.02em;font-weight:800}
+h1 span{color:var(--acc)}
+.wrap{display:grid;gap:20px;padding:8px max(3vw,16px) 24px;grid-template-columns:minmax(0,1fr);max-width:1240px;margin:0 auto}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,min(calc(100svh - 110px),820px)) minmax(300px,360px);justify-content:center;align-items:start}}
+.board{position:relative;background:#fff;border-radius:14px;padding:clamp(6px,1.2vw,12px);box-shadow:0 10px 0 #12062a,0 0 0 4px #8a55d6 inset}
+.board svg{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:6px}
+.tok{transition:transform .17s ease-out}
+.tok.fast{transition:none}
+.side{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.play{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.die{width:84px;height:84px;background:#fff;border-radius:16px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12px;box-shadow:0 5px 0 #b9a6d8,inset 0 -4px 0 #e6def3}
+.die i{width:15px;height:15px;border-radius:50%;background:#1b0b33;place-self:center;visibility:hidden}
+.die i.on{visibility:visible}
+.die.spin{animation:sh .5s linear}
+@keyframes sh{0%{transform:rotate(0)}25%{transform:rotate(-14deg) translateY(-6px)}50%{transform:rotate(12deg)}75%{transform:rotate(-8deg) translateY(-3px)}100%{transform:rotate(0)}}
+.turn{font-size:20px;font-weight:700;line-height:1.2}
+.turn b{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.hint{color:var(--mut);font-size:14px;margin:2px 0 8px}
+button,select,input{font:inherit}
+.btn{min-height:48px;border:0;border-radius:12px;padding:6px 18px;font-weight:800;font-size:18px;cursor:pointer;background:var(--acc);color:#2a1200;box-shadow:0 4px 0 #b88f00;width:100%}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b88f00}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.ghost:focus-visible,input:focus-visible,select:focus-visible,.seg button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ghost{min-height:44px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:4px 14px;font-weight:700;cursor:pointer}
+.ghost:hover{background:#ffffff14}
+.ghost:disabled{opacity:.5;cursor:default}
+.pl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pl li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:10px;border:2px solid transparent}
+.pl li.now{border-color:var(--acc);background:#ffd23f14}
+.dot{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 -3px 0 #0004;display:inline-block}
+.pl .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .ps{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+small{color:var(--mut);font-weight:500}
+.log{margin:0;padding:0;list-style:none;font-size:14px;color:var(--mut);display:grid;gap:2px;max-height:150px;overflow:auto}
+.log li:first-child{color:var(--ink)}
+h2{font-size:17px;margin:0 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 auto}
+details{font-size:15px;color:var(--mut)}
+summary{cursor:pointer;color:var(--ink);font-weight:700;min-height:32px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:800;cursor:pointer;padding:0 14px}
+.seg button.on{background:var(--acc);color:#2a1200;border-color:var(--acc)}
+.fld{min-height:46px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#1d0b36;color:var(--ink);padding:4px 12px;width:100%}
+.code{font-size:40px;font-weight:800;letter-spacing:.12em;line-height:1;color:var(--acc)}
+.rooms{display:grid;gap:6px;margin-top:6px}
+.rooms button{display:flex;justify-content:space-between;gap:10px;text-align:left;width:100%}
+.msg{font-size:14px;color:#ffb3b3;margin:8px 0 0}
+.msg.ok{color:var(--mut)}
+.ov{position:fixed;inset:0;background:#0d0420cc;display:none;place-items:center;padding:16px;z-index:5}
+.ov.show{display:grid}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(440px,100%);display:grid;gap:12px;max-height:100%;overflow:auto}
+.dlg h3{margin:0;font-size:26px;line-height:1.1}
+.prow{display:grid;grid-template-columns:20px minmax(0,1fr) 130px;gap:8px;align-items:center}
+.prow select{min-height:46px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#1d0b36;color:var(--ink);padding:4px 10px;width:100%}
+.win{text-align:center}
+.win .big{font-size:clamp(34px,8vw,52px);font-weight:800;line-height:1.05}
+[hidden]{display:none!important}
+@media(max-width:600px){.die{width:70px;height:70px;padding:10px}.die i{width:12px;height:12px}.prow{grid-template-columns:18px minmax(0,1fr) 112px}.top .seg{width:100%}}
+@media(prefers-reduced-motion:reduce){.tok{transition:none}.die.spin{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Ilon va <span>narvon</span></h1>
+  <div class="seg" id="modes" role="tablist">
+    <button type="button" data-m="on">Onlayn</button>
+    <button type="button" data-m="loc">Bir qurilmada</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="board"><svg id="bd" viewBox="0 0 1000 1000" role="img" aria-label="O'yin doskasi: 1 dan 100 gacha kataklar, ilonlar va narvonlar"></svg></div>
+  <aside class="side">
+    <section class="card" id="onPanel"><p class="msg ok">Onlayn xizmatga ulanmoqda…</p></section>
+    <section class="card play">
+      <div class="die" id="die" aria-live="polite" aria-label="Kubik"></div>
+      <div>
+        <div class="turn" id="turn"></div>
+        <div class="hint" id="hint"></div>
+        <button class="btn" id="rollBtn" type="button">Kubikni tashlash</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="row" style="align-items:center;margin-bottom:8px"><h2 style="margin:0">O'yinchilar</h2><button class="ghost" id="newBtn" type="button" style="flex:0 0 auto">Yangi o'yin</button></div>
+      <ul class="pl" id="pl"></ul>
+    </section>
+    <section class="card">
+      <h2>Yurishlar</h2>
+      <ul class="log" id="log"></ul>
+    </section>
+    <section class="card">
+      <details>
+        <summary>Qoidalar</summary>
+        <p>Navbat bilan kubik tashlanadi va tosh shuncha katak yuradi. Narvon pastiga tushsangiz — tepasiga chiqasiz. Ilon boshiga tushsangiz — dumigacha tushib ketasiz. 6 tushsa, yana bir marta tashlaysiz. 100-katakka aniq tushish kerak: ortib ketsa, tosh joyida qoladi. Birinchi bo'lib 100 ga yetgan g'olib.</p>
+        <p>Onlayn: bir kishi xona ochadi va havolani sheriklariga yuboradi; ular havolani ochib, ismini yozib qo'shiladi (2–4 kishi). Xona ochgan kishi o'yinni boshlaydi va o'yin oxirigacha sahifani yopmaydi. Har kim faqat o'z navbatida tashlaydi.</p>
+      </details>
+    </section>
+  </aside>
+</main>
+
+<div class="ov" id="setup"><form class="dlg" id="setupForm">
+  <h3>Yangi o'yin</h3>
+  <div>O'yinchilar soni</div>
+  <div class="seg" id="seg"></div>
+  <div id="prows" style="display:grid;gap:8px"></div>
+  <div class="row"><button class="ghost" type="button" id="cancelSetup">Bekor qilish</button><button class="btn" type="submit" style="width:auto">Boshlash</button></div>
+</form></div>
+
+<div class="ov" id="winOv"><div class="dlg win">
+  <div class="big" id="winTxt"></div>
+  <p id="winSub" style="color:var(--mut);margin:0"></p>
+  <button class="btn" id="againBtn" type="button">Yaxshi</button>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const COLS=[{n:'Qizil',c:'#e0262f'},{n:'Sariq',c:'#f7c600'},{n:"Ko'k",c:'#2456d8'},{n:'Yashil',c:'#16a34a'}];
+const LAD={8:31,20:39,24:56,26:47,28:50,41:60,52:72,57:76,63:78,66:87};
+const SNK={97:78,95:75,90:49,89:53,86:36,82:62,61:19,44:22,35:13,17:5};
+const SKIN=[['#f2c230','#7a4b00'],['#111','#f4f4f4'],['#2fae3a','#0d4f14'],['#d8322b','#ffe0d6'],['#1f3fb0','#9fc3ff'],['#1b1b1b','#f2d200'],['#2fae3a','#d9ff6b'],['#e0a020','#5a2a00'],['#c41d4a','#ffd1dc'],['#111','#e33']];
+const $=id=>document.getElementById(id);
+const bd=$('bd');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ctr=n=>{const r=Math.floor((n-1)/10);let c=(n-1)%10;if(r%2)c=9-c;return{x:c*100+50,y:(9-r)*100+50}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+let MODE=lsGet('in-mode')||'on';
+let S=null,anim=false,snakeEls={};
+// online
+let db=null,user=null,uid=null,canW=null,onReady=false,G=null,code=null,unsubG=null,unsubL=null,rooms=[],writing=false,q=Promise.resolve(),winShown=null,onMsg='',onMsgOk=false,slowT=null;
+
+function fresh(cfg){return{players:cfg.map(p=>({name:p.name||COLS[p.ci].n,ci:p.ci,bot:!!p.bot,pos:0})),turn:0,dice:1,log:["O'yin boshlandi. Omad!"],won:null}}
+const defCfg=[0,1,2,3].map(ci=>({ci,name:COLS[ci].n,bot:false}));
+
+function drawBoard(){
+  let h='<defs><symbol id="pawn" viewBox="-30 -62 60 70" overflow="visible"><ellipse cx="0" cy="4" rx="26" ry="8" fill="#0005"/><path d="M-22 2 Q-22 -8 -12 -10 L-8 -26 Q-16 -30 -14 -38 Q-12 -46 0 -46 Q12 -46 14 -38 Q16 -30 8 -26 L12 -10 Q22 -8 22 2 Z" fill="currentColor" stroke="#0007" stroke-width="2.5"/><circle cx="0" cy="-48" r="13" fill="currentColor" stroke="#0007" stroke-width="2.5"/><ellipse cx="-5" cy="-52" rx="4" ry="5" fill="#fff8"/><path d="M-12 -4 Q-14 -16 -6 -22" stroke="#fff6" stroke-width="4" fill="none" stroke-linecap="round"/></symbol></defs>';
+  for(let n=1;n<=100;n++){
+    const r=Math.floor((n-1)/10);let c=(n-1)%10;if(r%2)c=9-c;
+    const x=c*100,y=(9-r)*100,pur=(r+c)%2===0;
+    h+=`<rect x="${x}" y="${y}" width="100" height="100" fill="${pur?'#6a2bb8':'#fff'}"/><text x="${x+50}" y="${y+40}" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="700" font-size="32" fill="${pur?'#fff':'#3b1a6e'}">${n}</text>`;
+  }
+  h+='<rect x="2" y="2" width="996" height="996" fill="none" stroke="#3b1a6e" stroke-width="4"/><g id="lad"></g><g id="snk"></g><g id="toks"></g>';
+  bd.innerHTML=h;
+  let L='';
+  for(const [a,b] of Object.entries(LAD)){
+    const A=ctr(+a),B=ctr(b),dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,px=-uy*20,py=ux*20;
+    const sx=A.x-ux*20,sy=A.y-uy*20,ex=B.x+ux*10,ey=B.y+uy*10;
+    const rail=(o,col,w,ox=0,oy=0)=>`<line x1="${sx+o*px+ox}" y1="${sy+o*py+oy}" x2="${ex+o*px+ox}" y2="${ey+o*py+oy}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+    let rungs='',sh='';
+    for(let t=24;t<len+10;t+=36){const cx=sx+ux*t,cy=sy+uy*t;
+      sh+=`<line x1="${cx-px+6}" y1="${cy-py+7}" x2="${cx+px+6}" y2="${cy+py+7}" stroke="#0003" stroke-width="7"/>`;
+      rungs+=`<line x1="${cx-px}" y1="${cy-py}" x2="${cx+px}" y2="${cy+py}" stroke="#8a5424" stroke-width="7" stroke-linecap="round"/><line x1="${cx-px}" y1="${cy-py-2}" x2="${cx+px}" y2="${cy+py-2}" stroke="#d9a066" stroke-width="2.5" stroke-linecap="round"/>`}
+    L+=`<g>${rail(-1,'#0003',10,6,7)}${rail(1,'#0003',10,6,7)}${sh}${rungs}${rail(-1,'#6e3f16',10)}${rail(1,'#6e3f16',10)}${rail(-1,'#c98a4b',3.5)}${rail(1,'#c98a4b',3.5)}</g>`;
+  }
+  $('lad').innerHTML=L;
+  let K='',i=0;
+  for(const [a,b] of Object.entries(SNK)){
+    const A=ctr(+a),B=ctr(b),dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy),pxn=-dy/len,pyn=dx/len;
+    const waves=Math.max(1.5,len/190),amp=Math.min(46,18+len/14)*(i%2?1:-1),pts=[];
+    for(let k=0;k<=60;k++){const t=k/60,env=Math.sin(Math.PI*Math.min(1,t*1.15))*.85+.15*(1-t),o=amp*Math.sin(t*Math.PI*2*waves)*env;
+      pts.push(`${(A.x+dx*t+pxn*o).toFixed(1)} ${(A.y+dy*t+pyn*o).toFixed(1)}`)}
+    const d='M'+pts.join(' L'),[c1,c2]=SKIN[i%SKIN.length];
+    K+=`<g><path d="${d}" fill="none" stroke="#0004" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" transform="translate(5 7)"/><path id="sp${a}" d="${d}" fill="none" stroke="${c1}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c2}" stroke-width="10" stroke-dasharray="5 17" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff5" stroke-width="3" transform="translate(-4 -5)"/><g class="hd" data-a="${a}"></g></g>`;
+    i++;
+  }
+  $('snk').innerHTML=K;
+  i=0;
+  for(const a of Object.keys(SNK)){
+    const p=$('sp'+a),q0=p.getPointAtLength(0),r=p.getPointAtLength(26),ang=Math.atan2(q0.y-r.y,q0.x-r.x)*180/Math.PI,[c1]=SKIN[i%SKIN.length];
+    snakeEls[a]=p;
+    document.querySelector(`.hd[data-a="${a}"]`).innerHTML=`<g transform="translate(${q0.x} ${q0.y}) rotate(${ang})"><path d="M26 0 L44 0 M44 0 L52 -6 M44 0 L52 6" stroke="#e01b24" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="6" cy="0" rx="27" ry="21" fill="${c1}" stroke="#0006" stroke-width="2.5"/><circle cx="14" cy="-9" r="6" fill="#fff"/><circle cx="14" cy="9" r="6" fill="#fff"/><circle cx="16" cy="-9" r="3" fill="#000"/><circle cx="16" cy="9" r="3" fill="#000"/></g>`;
+    i++;
+  }
+  $('toks').innerHTML=[0,1,2,3].map(k=>`<g class="tok" id="t${k}" style="color:${COLS[k].c}"><use href="#pawn" x="-26" y="-50" width="52" height="60"/></g>`).join('');
+}
+
+// the state shown on the board
+function view(){return MODE==='on'?(G&&G.status!=='lobby'?G:null):S}
+
+const OFF=[[0,0],[-20,-14],[20,-14],[-20,16],[20,16]];
+function placeTokens(){
+  for(let k=0;k<4;k++)$('t'+k).style.display='none';
+  const V=view();if(!V)return;
+  const byCell={};
+  V.players.forEach((p,i)=>{if(p.pos>0)(byCell[p.pos]=byCell[p.pos]||[]).push(i)});
+  for(const [cell,arr] of Object.entries(byCell)){
+    const c=ctr(+cell);
+    arr.forEach((pi,j)=>{const g=$('t'+V.players[pi].ci),o=arr.length>1?OFF[j+1]:OFF[0];
+      g.style.display='';g.style.transform=`translate(${c.x+o[0]}px,${c.y+o[1]+8}px)`;
+      if(pi===V.turn)g.parentNode.appendChild(g)});
+  }
+}
+
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function showDie(v){$('die').innerHTML=Array.from({length:9},(_,k)=>`<i class="${PIPS[v]&&PIPS[v].includes(k)?'on':''}"></i>`).join('');$('die').setAttribute('aria-label','Kubik: '+v)}
+
+function myTurn(){return !!(G&&G.status==='play'&&G.players[G.turn]&&G.players[G.turn].uid===uid)}
+
+function ui(){
+  document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===MODE));
+  $('onPanel').hidden=MODE!=='on';
+  $('newBtn').hidden=MODE!=='loc';
+  const V=view(),src=V||(MODE==='on'?G:null);
+  let turn='',hint='',dis=true;
+  if(MODE==='loc'){
+    const cur=S.players[S.turn];
+    turn=S.won!==null?`<b style="background:${COLS[S.players[S.won].ci].c}"></b>${esc(S.players[S.won].name)} g'olib!`:`<b style="background:${COLS[cur.ci].c}"></b>${esc(cur.name)}ning navbati`;
+    hint=S.won!==null?"Yangi o'yin boshlang":cur.bot?"Kompyuter o'ylayapti…":'Kubikni tashlang (yoki Probel tugmasi)';
+    dis=anim||S.won!==null||cur.bot;
+  }else if(!G){turn='Onlayn o\'yin';hint='Xona oching yoki do\'stingiz ochgan xonaga qo\'shiling'}
+  else if(G.status==='lobby'){turn='Xona kutmoqda';hint=`${G.players.length}/4 o'yinchi. Xona ochgan kishi «Boshlash»ni bosadi`}
+  else{
+    const cur=G.players[G.turn];
+    if(G.status==='over'&&G.won!=null){const w=G.players[G.won];turn=`<b style="background:${COLS[w.ci].c}"></b>${esc(w.name)} g'olib!`;hint='Xona egasi qayta boshlashi mumkin'}
+    else{turn=`<b style="background:${COLS[cur.ci].c}"></b>${myTurn()?'Sizning navbatingiz!':esc(cur.name)+'ning navbati'}`;hint=myTurn()?'Kubikni tashlang (yoki Probel tugmasi)':'Kuting, u tashlaydi…'}
+    dis=anim||writing||!myTurn();
+  }
+  $('turn').innerHTML=turn;$('hint').textContent=hint;$('rollBtn').disabled=dis;
+  const pls=src?src.players:[];
+  $('pl').innerHTML=pls.length?pls.map((p,i)=>`<li class="${V&&i===V.turn&&V.won==null?'now':''}"><span class="dot" style="background:${COLS[p.ci].c}"></span><span class="nm">${esc(p.name)}${p.bot?' <small>(kompyuter)</small>':''}${p.uid&&p.uid===uid?' <small>(siz)</small>':''}</span><span class="ps">${p.pos?p.pos+'-katak':'Startda'}</span></li>`).join(''):'<li><small>Hali hech kim yo\'q</small></li>';
+  $('log').innerHTML=(src?src.log||[]:[]).slice(0,30).map(l=>`<li>${esc(l)}</li>`).join('');
+  if(!anim)showDie(src?src.dice||1:1);
+  if(MODE==='on')renderOnline();
+}
+
+function calc(from,v){if(from+v>100)return{over:true,to:from};const step=from+v;return{step,to:LAD[step]||SNK[step]||step,kind:LAD[step]?'lad':SNK[step]?'snk':null}}
+function msgFor(nm,v,mv){
+  if(mv.over)return `${nm}: ${v} — 100 dan oshib ketdi, joyida qoladi`;
+  let m=`${nm}: ${v} → ${mv.step}`;
+  if(mv.kind==='lad')m+=`, narvondan ${mv.to} ga chiqdi`;
+  if(mv.kind==='snk')m+=`, ilon ${mv.to} ga tushirdi`;
+  if(mv.to===100)m+=" — G'OLIB!";else if(v===6)m+=', yana tashlaydi';
+  return m;
+}
+
+function animPath(k,getPt,dur){
+  const g=$('t'+k);g.classList.add('fast');
+  return new Promise(res=>{const t0=performance.now();
+    const f=now=>{const t=Math.min(1,(now-t0)/dur),e=t<.5?2*t*t:1-((-2*t+2)**2)/2,p=getPt(e);
+      g.style.transform=`translate(${p.x}px,${p.y+8}px)`;
+      if(t<1)requestAnimationFrame(f);else{g.classList.remove('fast');res()}};
+    requestAnimationFrame(f)});
+}
+
+// animates player pi of state P (P must be what view() returns)
+async function animateMove(P,pi,v,mv){
+  const die=$('die');die.classList.remove('spin');void die.offsetWidth;
+  if(!reduce){die.classList.add('spin');for(let k=0;k<5;k++){showDie(1+Math.floor(Math.random()*6));await sleep(90)}}
+  P.dice=v;showDie(v);
+  if(mv.over)return;
+  const p=P.players[pi];
+  while(p.pos<mv.step){p.pos++;placeTokens();await sleep(reduce?0:180)}
+  if(mv.kind==='lad'){const A=ctr(mv.step),B=ctr(mv.to);await sleep(150);if(!reduce)await animPath(p.ci,e=>({x:A.x+(B.x-A.x)*e,y:A.y+(B.y-A.y)*e}),650)}
+  else if(mv.kind==='snk'){const el=snakeEls[mv.step],L=el.getTotalLength();await sleep(150);if(!reduce)await animPath(p.ci,e=>el.getPointAtLength(e*L),1000)}
+  p.pos=mv.to;placeTokens();
+}
+
+function showWin(name){$('winTxt').textContent=`${name} g'olib!`;$('winSub').textContent="100-katakka birinchi bo'lib yetib keldi.";$('winOv').classList.add('show')}
+
+/* ---------- local mode ---------- */
+async function rollLocal(){
+  if(anim||S.won!==null)return;
+  anim=true;ui();
+  const pi=S.turn,p=S.players[pi],v=1+Math.floor(Math.random()*6),mv=calc(p.pos,v);
+  await animateMove(S,pi,v,mv);
+  S.log.unshift(msgFor(p.name,v,mv));
+  if(mv.to===100&&!mv.over)S.won=pi;
+  else if(v!==6)S.turn=(S.turn+1)%S.players.length;
+  anim=false;ui();placeTokens();saveLocal();
+  if(S.won!==null){await sleep(400);showWin(p.name);return}
+  if(S.players[S.turn].bot&&MODE==='loc')setTimeout(()=>{if(MODE==='loc')rollLocal()},850);
+}
+function saveLocal(){lsSet('ilon-narvon',JSON.stringify(S))}
+
+/* ---------- online mode (peer-to-peer, host keeps the game) ---------- */
+const PFX='ilonnarvon-v1-';
+let peer=null,conns=[],conn=null,isHost=false,joinT=null,retryT=null,hostTries=0;
+uid=lsGet('in-cid');if(!uid){uid='c'+Math.random().toString(36).slice(2,12);lsSet('in-cid',uid)}
+function setMsg(t,ok){onMsg=t;onMsgOk=!!ok;renderOnline()}
+const nick=()=>{const el=$('nick');const v=(el?el.value:lsGet('in-nick')||'').trim().slice(0,16);if(el)lsSet('in-nick',v);return v};
+const now=()=>Date.now();
+const freeCode=()=>{const A='ABCDEFGHJKLMNPRSTUVXYZ';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s};
+const shareUrl=c=>location.origin+location.pathname+'#'+c;
+const hashCode=()=>{const h=(location.hash||'').slice(1).toUpperCase();return /^[A-Z]{4}$/.test(h)?h:''};
+
+function renderOnline(){
+  const P=$('onPanel');if(MODE!=='on')return;
+  const focus=document.activeElement&&document.activeElement.id,keep={nick:$('nick')?.value,jc:$('jcode')?.value};
+  let h='';
+  if(typeof Peer==='undefined')h=`<h2>Onlayn o'yin</h2><p style="margin:0;color:var(--mut)">Onlayn qism yuklanmadi. Internetni tekshirib, sahifani yangilang.</p>`;
+  else if(!G){
+    const hc=hashCode();
+    h=`<h2>Onlayn o'yin</h2>
+    <label for="nick" style="font-size:14px;color:var(--mut)">Ismingiz</label>
+    <input class="fld" id="nick" maxlength="16" placeholder="Masalan: Aziz" value="${esc(keep.nick??(lsGet('in-nick')||''))}">
+    ${hc?`<button class="btn" type="button" data-act="joincode" style="margin-top:10px">${esc(hc)} xonasiga qo'shilish</button><input type="hidden" id="jcode" value="${esc(hc)}"><button class="ghost" type="button" data-act="create" style="margin-top:10px;width:100%">Yoki o'zim yangi xona ochaman</button>`
+    :`<button class="btn" type="button" data-act="create" style="margin-top:10px">Yangi xona ochish</button>
+    <div class="row" style="margin-top:10px"><input class="fld" id="jcode" maxlength="4" placeholder="Xona kodi" autocapitalize="characters" style="flex:1 1 120px;text-transform:uppercase" value="${esc(keep.jc||'')}"><button class="ghost" type="button" data-act="joincode" style="flex:0 0 auto">Qo'shilish</button></div>`}`;
+  }else{
+    const host=isHost;
+    h=`<div class="row" style="align-items:center"><div><div style="font-size:14px;color:var(--mut)">Xona kodi</div><div class="code">${esc(G.code)}</div></div>
+      <button class="ghost" type="button" data-act="leave" style="flex:0 0 auto">${host?'Xonani yopish':'Chiqish'}</button></div>`;
+    if(G.status==='lobby'){
+      h+=`<p style="margin:8px 0;color:var(--mut)">Sheriklarga havolani yuboring — ular ochib, ismini yozib qo'shiladi:</p><div class="row"><input class="fld" id="shareLink" readonly value="${esc(shareUrl(G.code))}" style="flex:1 1 160px;font-size:14px"><button class="ghost" type="button" data-act="copy" style="flex:0 0 auto">Nusxa</button></div>`;
+      h+=host?`<button class="btn" type="button" data-act="start" style="margin-top:10px" ${G.players.length<2?'disabled':''}>Boshlash (${G.players.length}/4)</button>`:'<p class="msg ok">Xona egasi boshlashini kuting…</p>';
+    }
+    else if(G.status==='play'&&host&&!myTurn())h+=`<button class="ghost" type="button" data-act="skip" style="width:100%;margin-top:10px" ${anim?'disabled':''}>Navbatni o'tkazib yuborish</button>`;
+    else if(G.status==='over'&&host)h+=`<button class="btn" type="button" data-act="rematch" style="margin-top:10px">Qayta o'ynash</button>`;
+    if(host)h+=`<p class="msg ok">Siz xona egasisiz: o'yin sizning telefoningizda turadi, sahifani yopmang.</p>`;
+  }
+  if(onMsg)h+=`<p class="msg ${onMsgOk?'ok':''}">${esc(onMsg)}</p>`;
+  P.innerHTML=h;
+  if(focus&&$(focus)){const el=$(focus);el.focus();if(el.setSelectionRange&&el.value&&el.type!=='hidden')try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}
+}
+
+async function applyGame(d){
+  if(!d||!Array.isArray(d.players))return;
+  if(G&&(d.rev||0)<(G.rev||0))return;
+  const L=d.last;
+  if(G&&MODE==='on'&&L&&L.rev===d.rev&&d.rev===G.rev+1&&G.status==='play'&&G.players[L.pi]){
+    anim=true;G=clone(G);G.turn=L.pi;G.players[L.pi].pos=L.from;ui();placeTokens();
+    await animateMove(G,L.pi,L.v,calc(L.from,L.v));
+    anim=false;
+  }
+  G=clone(d);
+  ui();placeTokens();
+  if(G.status==='over'&&G.won!=null&&winShown!==G.rev){winShown=G.rev;if(MODE==='on'){await sleep(300);showWin(G.players[G.won].name)}}
+}
+const applyQ=d=>{q=q.then(()=>applyGame(d)).catch(()=>{})};
+
+/* host side */
+function broadcast(){const m={t:'state',s:G};conns.forEach(c=>{try{if(c.open)c.send(m)}catch(e){}})}
+let hostG=null; // authoritative copy (G may be mid-animation)
+function commit(mut){
+  const N=clone(hostG);mut(N);N.rev=(hostG.rev||0)+1;N.updatedAt=now();if(!N.last||N.last.rev!==N.rev)N.last=null;
+  hostG=N;lsSet('in-host',JSON.stringify(N));
+  conns.forEach(c=>{try{if(c.open)c.send({t:'state',s:N})}catch(e){}});
+  applyQ(N);
+}
+function hostRoll(pi){
+  const p=hostG.players[pi],v=1+Math.floor(Math.random()*6),mv=calc(p.pos,v),r=(hostG.rev||0)+1;
+  commit(N=>{N.players[pi].pos=mv.to;N.dice=v;N.last={rev:r,pi,v,from:p.pos};N.log=[msgFor(p.name,v,mv),...(N.log||[])].slice(0,30);
+    if(!mv.over&&mv.to===100){N.won=pi;N.status='over'}else if(v!==6)N.turn=(pi+1)%N.players.length});
+}
+function hostRecv(c,d){
+  if(!d||typeof d!=='object')return;
+  const id=String(d.uid||'').slice(0,20);
+  if(d.t==='hello'){
+    c.uid=id;
+    const nm=String(d.name||'').trim().slice(0,16)||'Mehmon';
+    const ex=hostG.players.find(p=>p.uid===id);
+    if(ex){if(ex.name!==nm&&hostG.status==='lobby')commit(N=>{N.players.find(p=>p.uid===id).name=nm});else c.send({t:'state',s:hostG});return}
+    if(hostG.status!=='lobby'){c.send({t:'err',m:"Bu xonada o'yin allaqachon boshlangan."});return}
+    if(hostG.players.length>=4){c.send({t:'err',m:"Xona to'la (4 kishi)."});return}
+    const used=hostG.players.map(p=>p.ci),ci=[0,1,2,3].find(k=>!used.includes(k));
+    commit(N=>{N.players.push({uid:id,name:nm,ci,pos:0});N.log=[`${nm} qo'shildi`,...(N.log||[])].slice(0,30)});
+  }else if(d.t==='roll'){
+    if(c.uid&&hostG.status==='play'&&hostG.players[hostG.turn]&&hostG.players[hostG.turn].uid===c.uid)hostRoll(hostG.turn);
+  }else if(d.t==='bye'){
+    if(c.uid&&hostG.status==='lobby'&&hostG.players.some(p=>p.uid===c.uid))commit(N=>{const p=N.players.find(x=>x.uid===c.uid);N.players=N.players.filter(x=>x.uid!==c.uid);N.log=[`${p.name} chiqdi`,...(N.log||[])].slice(0,30)});
+  }
+}
+function openHostPeer(c){
+  if(peer){try{peer.destroy()}catch(e){}}
+  peer=new Peer(PFX+c.toLowerCase(),{debug:0});
+  peer.on('open',()=>{hostTries=0;if(onMsg)setMsg('')});
+  peer.on('connection',cn=>{
+    conns.push(cn);
+    cn.on('data',d=>hostRecv(cn,d));
+    cn.on('close',()=>{conns=conns.filter(x=>x!==cn)});
+    cn.on('error',()=>{});
+  });
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'){if(hostTries++<6){setMsg('Xona qayta ochilmoqda…',true);setTimeout(()=>{if(isHost&&hostG&&hostG.code===c)openHostPeer(c)},4000)}else setMsg('Bu kod band. Xonani yopib, yangisini oching.')}
+    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')setMsg("Internet bilan muammo. Ulanishni tekshiring.");
+  });
+}
+function becomeHost(g){
+  isHost=true;hostG=g;G=null;lsSet('in-host',JSON.stringify(g));lsSet('in-code',null);
+  openHostPeer(g.code);applyQ(g);
+  if(location.hash)history.replaceState(null,'',location.pathname);
+}
+function createRoom(){
+  const nm=nick();if(!nm){setMsg('Avval ismingizni yozing.');$('nick')?.focus();return}
+  const c=freeCode();onMsg='';
+  becomeHost({code:c,host:uid,status:'lobby',players:[{uid,name:nm,ci:0,pos:0}],turn:0,dice:1,won:null,rev:1,last:null,log:[`${nm} xona ochdi`],createdAt:now(),updatedAt:now()});
+}
+
+/* guest side */
+function joinRoom(c){
+  c=String(c||'').toUpperCase().replace(/[^A-Z]/g,'');
+  if(c.length!==4){setMsg('Xona kodi 4 ta harfdan iborat.');return}
+  const nm=nick();if(!nm){setMsg('Avval ismingizni yozing.');$('nick')?.focus();return}
+  isHost=false;lsSet('in-code',c);setMsg('Ulanmoqda…',true);
+  clearTimeout(joinT);joinT=setTimeout(()=>{if(!G)setMsg("Ulanib bo'lmadi. Kod to'g'rimi va xona egasi sahifani ochiq tutibdimi? Boshqa internet (Wi-Fi) bilan ham urinib ko'ring.")},15000);
+  const go=()=>{
+    if(conn){try{conn.close()}catch(e){}}
+    conn=peer.connect(PFX+c.toLowerCase(),{reliable:true});
+    conn.on('open',()=>{conn.send({t:'hello',uid,name:nm})});
+    conn.on('data',d=>{
+      if(!d||typeof d!=='object')return;
+      if(d.t==='state'&&d.s&&d.s.code===c){clearTimeout(joinT);if(onMsg)onMsg='';applyQ(d.s)}
+      else if(d.t==='err'){clearTimeout(joinT);setMsg(String(d.m||'Xatolik'));lsSet('in-code',null);try{conn.close()}catch(e){}}
+      else if(d.t==='closed'){dropGuest('Xona egasi xonani yopdi.')}
+    });
+    conn.on('close',()=>{if(lsGet('in-code')===c&&!isHost){setMsg('Aloqa uzildi, qayta ulanmoqda…',true);clearTimeout(retryT);retryT=setTimeout(()=>{if(lsGet('in-code')===c)go()},3000)}});
+  };
+  if(peer&&!peer.destroyed&&peer.open)go();
+  else{
+    if(peer){try{peer.destroy()}catch(e){}}
+    peer=new Peer({debug:0});
+    peer.on('open',go);
+    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+    peer.on('error',e=>{
+      if(e.type==='peer-unavailable'){if(G){clearTimeout(retryT);retryT=setTimeout(()=>{if(lsGet('in-code')===c)go()},4000);setMsg('Xona egasi bilan aloqa yo\'q, kutilmoqda…',true)}else{clearTimeout(joinT);lsSet('in-code',null);setMsg('Bunday xona topilmadi yoki egasi sahifani yopgan.')}}
+      else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')setMsg("Internet bilan muammo. Ulanishni tekshiring.");
+    });
+  }
+}
+function dropGuest(m){
+  lsSet('in-code',null);clearTimeout(retryT);clearTimeout(joinT);
+  if(conn){try{conn.close()}catch(e){}conn=null}
+  G=null;onMsg=m||'';ui();placeTokens();
+}
+function leaveRoom(){
+  if(isHost){
+    conns.forEach(c=>{try{c.send({t:'closed'})}catch(e){}});
+    setTimeout(()=>{try{peer&&peer.destroy()}catch(e){}peer=null;conns=[]},300);
+    isHost=false;hostG=null;lsSet('in-host',null);G=null;onMsg='';ui();placeTokens();
+  }else{
+    try{conn&&conn.open&&conn.send({t:'bye',uid})}catch(e){}
+    setTimeout(()=>dropGuest(''),200);
+  }
+}
+function rollOnline(){
+  if(anim||!myTurn())return;
+  if(isHost)hostRoll(hostG.turn);
+  else if(conn&&conn.open)conn.send({t:'roll',uid});
+  else setMsg('Aloqa yo\'q, qayta ulanmoqda…',true);
+}
+
+$('onPanel').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const a=b.dataset.act;
+  if(a==='create')createRoom();
+  else if(a==='joincode')joinRoom($('jcode').value);
+  else if(a==='leave')leaveRoom();
+  else if(a==='copy'){const el=$('shareLink');el.select();(navigator.clipboard?navigator.clipboard.writeText(el.value):Promise.reject()).then(()=>setMsg('Havola nusxalandi — Telegramga tashlang.',true)).catch(()=>{try{document.execCommand('copy');setMsg('Havola nusxalandi.',true)}catch(x){}})}
+  else if(!isHost)return;
+  else if(a==='start')commit(N=>{N.status='play';N.turn=0;N.players.forEach(p=>p.pos=0);N.won=null;N.log=["O'yin boshlandi. Omad!",...(N.log||[])].slice(0,30)});
+  else if(a==='skip')commit(N=>{const nm=N.players[N.turn].name;N.turn=(N.turn+1)%N.players.length;N.log=[`${nm}ning navbati o'tkazib yuborildi`,...(N.log||[])].slice(0,30)});
+  else if(a==='rematch')commit(N=>{N.status='play';N.turn=0;N.won=null;N.dice=1;N.players.forEach(p=>p.pos=0);N.log=["Yangi o'yin boshlandi. Omad!"]});
+});
+$('onPanel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jcode'){e.preventDefault();joinRoom(e.target.value)}});
+
+function initOnline(){
+  onReady=true;
+  if(typeof Peer!=='undefined'){
+    let hg=null;try{hg=JSON.parse(lsGet('in-host')||'null')}catch(e){}
+    const hc=hashCode();
+    if(hg&&hg.code&&(!hc||hc===hg.code)&&now()-(hg.updatedAt||0)<12*3600e3)becomeHost(hg);
+    else{const c=hc||lsGet('in-code');if(c&&lsGet('in-nick'))joinRoom(c)}
+    if(hc&&MODE!=='on'){MODE='on'}
+  }
+  ui();
+}
+window.addEventListener('hashchange',()=>{if(!G&&MODE==='on')renderOnline()});
+
+/* ---------- mode + controls ---------- */
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||anim)return;MODE=b.dataset.m;lsSet('in-mode',MODE);$('winOv').classList.remove('show');ui();placeTokens();
+  if(MODE==='loc'&&S.won===null&&S.players[S.turn].bot)setTimeout(()=>{if(MODE==='loc')rollLocal()},700)});
+const roll=()=>MODE==='loc'?rollLocal():rollOnline();
+$('rollBtn').addEventListener('click',roll);
+document.addEventListener('keydown',e=>{if((e.code==='Space'||e.key==='Enter')&&!e.target.closest('input,select,button,form,textarea')&&!$('rollBtn').disabled){e.preventDefault();roll()}});
+
+let nSel=4,cfg=defCfg.map(x=>({...x}));
+function drawSetup(){
+  $('seg').innerHTML=[2,3,4].map(n=>`<button type="button" data-n="${n}" class="${n===nSel?'on':''}">${n}</button>`).join('');
+  $('prows').innerHTML=cfg.slice(0,nSel).map((p,i)=>`<div class="prow"><span class="dot" style="width:18px;height:18px;background:${COLS[p.ci].c}"></span><input class="fld" id="pn${i}" maxlength="16" value="${esc(p.name)}" aria-label="${COLS[p.ci].n} o'yinchi nomi"><select id="pb${i}" aria-label="Kim o'ynaydi"><option value="0"${p.bot?'':' selected'}>Odam</option><option value="1"${p.bot?' selected':''}>Kompyuter</option></select></div>`).join('');
+}
+function readSetup(){cfg.slice(0,nSel).forEach((p,i)=>{const a=$('pn'+i),b=$('pb'+i);if(a){p.name=a.value.trim()||COLS[p.ci].n;p.bot=b.value==='1'}})}
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;readSetup();nSel=+b.dataset.n;drawSetup()});
+$('newBtn').addEventListener('click',()=>{nSel=S.players.length;S.players.forEach((p,i)=>{cfg[i]={ci:p.ci,name:p.name,bot:p.bot}});drawSetup();$('setup').classList.add('show')});
+$('cancelSetup').addEventListener('click',()=>$('setup').classList.remove('show'));
+$('setupForm').addEventListener('submit',e=>{e.preventDefault();readSetup();if(anim)return;S=fresh(cfg.slice(0,nSel));$('setup').classList.remove('show');ui();placeTokens();saveLocal();if(S.players[0].bot)setTimeout(rollLocal,700)});
+$('againBtn').addEventListener('click',()=>$('winOv').classList.remove('show'));
+
+function start(data){
+  drawBoard();
+  let st=data&&data.players?data:null;
+  if(!st){try{st=JSON.parse(lsGet('ilon-narvon')||'null')}catch(e){}}
+  S=st&&Array.isArray(st.players)?st:fresh(defCfg);
+  ui();placeTokens();
+  if(MODE==='loc'&&S.won===null&&S.players[S.turn].bot)setTimeout(rollLocal,800);
+  initOnline();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
